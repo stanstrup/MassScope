@@ -1,6 +1,6 @@
 Package: MassScope
 Title: Interactive Raw LC-MS Viewer (Shiny)
-Version: 0.0.0.9000
+Version: 0.0.0.9001
 Authors@R:
     person("Jan", "Stanstrup", email = "stanstrup@gmail.com", role = c("aut", "cre", "cph"))
 Description: A local Shiny desktop application for interactively visualising raw
