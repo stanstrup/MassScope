@@ -175,7 +175,15 @@ must include the term) or <strong>exclude</strong> (it must not).
 Multiple <code>contains</code> rules are ANDed, so you can keep
 e.g. <code>function=1</code> while excluding <code>function=2</code>.
 Matching is a literal substring (so <code>scan=1</code> also matches
-<code>scan=10</code>, <code>scan=199</code>, …). <strong>Reset
+<code>scan=10</code>, <code>scan=199</code>, …).</p>
+<p><strong>Exclude m/z</strong> is the reverse of an EIC, applied
+globally: paste a list of <em>m/z</em> values (separated by commas,
+semicolons or spaces) and set one <strong>± tol</strong> (ppm or Da).
+Every peak inside one of those windows is removed from every view, so
+the TIC/BPC are recomputed without them. This is handy for hiding
+background ions, contaminants or a dominant internal standard. In the
+Spectrum tab, set <strong>Click on a peak</strong> to <strong>→
+exclude</strong> to add a peak with one click. <strong>Reset
 filters</strong> clears everything. If a filter combination matches no
 spectra, the plots show “No spectra match the current filters.” rather
 than an error.</p>

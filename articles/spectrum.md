@@ -34,13 +34,13 @@ If the file is profile-mode, this view shows the scan **raw** by default
 drawn as a continuous **line** — which is what profile data actually is,
 rather than a stick per detector sample — and the title is marked
 *profile*. A click returns exactly the *m/z* you clicked (the nearest
-raw sample), which it sends to the EIC list, searches in HMDB or uses as
-the annotation anchor. Set **Peak picking** to *Centroid profile scans*
-for a conventional stick plot (the S/N, half-window and *m/z*-accuracy
-settings then appear), or **Raw + centroids overlay** to draw the picked
-centroids on top of the raw line — then a click can land on the true
-centroid. **Show data points** overlays the individual detector samples.
-See [Getting
+raw sample), which it sends to the EIC list or the global **Exclude
+m/z** list, searches in HMDB or uses as the annotation anchor. Set
+**Peak picking** to *Centroid profile scans* for a conventional stick
+plot (the S/N, half-window and *m/z*-accuracy settings then appear), or
+**Raw + centroids overlay** to draw the picked centroids on top of the
+raw line — then a click can land on the true centroid. **Show data
+points** overlays the individual detector samples. See [Getting
 started](https://stanstrup.github.io/MassScope/articles/getting_started.html#profile-mode-data).
 
 ![A profile-mode scan drawn as a line, with the Peak-picking
