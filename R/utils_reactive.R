@@ -40,6 +40,10 @@ make_rv <- function() {
     # Last plotly click that should drive the linked spectrum view.
     selection = NULL,        # list(plot, file_id, rt, mz)
 
+    # Spectrum "-> exclude" click: list(mz, n) handed to mod_filter, which owns the
+    # exclusion list. `n` makes a repeat of the same m/z still a new value.
+    mz_exclude_add = NULL,
+
     # Global filter state (mod_filter). Shape defined once in empty_filter().
     filter = empty_filter(),
 

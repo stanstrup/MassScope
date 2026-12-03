@@ -35,6 +35,8 @@ The global **Filters** apply here too, read as filters on the *precursors*:
   spectrum, fragment *m/z*), which is a different thing from the precursor
   *m/z*. Narrow the y axis with the tab's own **Precursor m/z** range in the
   side panel instead; leave a box empty for an open end.
+- **Exclude m/z** acts on the precursor *m/z*: MS2 scans triggered on an
+  excluded ion are hidden.
 - The **MS level** filter is ignored unless it names an MSn level (2, 3, ...):
   the default MS1 setting would otherwise leave the map empty.
 

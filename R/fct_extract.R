@@ -318,6 +318,8 @@ precursor_tip <- function(pmz) {
 #'   spectrum), which is a different quantity from the precursor m/z. The map's
 #'   y axis is filtered by its own `pmz_range` instead (the Precursors tab's
 #'   "Precursor m/z" boxes), so narrowing peaks elsewhere never empties this map;
+#' - the m/z exclusion list is applied to the PRECURSOR m/z: an excluded ion's
+#'   MSn events are hidden (its fragments are not what the list names);
 #' - intensity is a peak-level filter too, but the map has no fragment axis, so it
 #'   is applied to the precursor intensity. A precursor whose intensity the file
 #'   does not report is kept rather than dropped on a missing value.
@@ -330,6 +332,7 @@ extract_precursors <- function(path, f = empty_filter(),
   sf <- f
   if (!isTRUE(is.finite(sf$ms_level) && sf$ms_level > 1)) sf$ms_level <- NA_integer_
   sf$mz_min <- sf$mz_max <- sf$int_min <- sf$int_max <- NA_real_
+  sf$mz_exclude <- numeric(0)
   sp <- apply_filters_spectra(sp, sf)
   ms <- Spectra::msLevel(sp); pmz <- Spectra::precursorMz(sp); rt <- Spectra::rtime(sp)
   pint <- tryCatch(Spectra::precursorIntensity(sp),
@@ -338,6 +341,7 @@ extract_precursors <- function(path, f = empty_filter(),
   keep <- ms > 1 & is.finite(pmz) & pmz > 0
   if (isTRUE(is.finite(pmz_range[1]))) keep <- keep & pmz >= pmz_range[1]
   if (isTRUE(is.finite(pmz_range[2]))) keep <- keep & pmz <= pmz_range[2]
+  keep <- keep & !mz_excluded(pmz, .flt_mzx(f))
   ii <- .flt_int(f)
   if (!is.null(ii)) {
     known <- is.finite(pint) & pint > 0

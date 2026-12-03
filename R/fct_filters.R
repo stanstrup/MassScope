@@ -23,6 +23,25 @@
   if (!has_min && !has_max) return(NULL)
   c(if (has_min) f$int_min else 0, if (has_max) f$int_max else Inf)
 }
+# m/z exclusion ("EIC in reverse"): the args Spectra::filterMzValues(keep = FALSE)
+# takes. One shared tolerance, because filterMzValues accepts only a length-1
+# tolerance/ppm. Unit "ppm" -> tolerance 0, ppm = tol; "Da" -> the reverse.
+.flt_mzx <- function(f) {
+  mz <- f$mz_exclude; mz <- mz[is.finite(mz)]
+  tol <- f$mz_exclude_tol
+  if (!length(mz) || !.fin(tol) || tol <= 0) return(NULL)
+  da <- identical(f$mz_exclude_unit, "Da")
+  list(mz = sort(unique(mz)), tolerance = if (da) tol else 0, ppm = if (da) 0 else tol)
+}
+#' Logical mask: which of `mz` lie inside any exclusion window of `x`
+#' (.flt_mzx() output). Window = mz +/- (tolerance + ppm * mz / 1e6), the same
+#' half-window Spectra uses. Pure, for values that are not peaks (precursor m/z).
+#' @noRd
+mz_excluded <- function(mz, x) {
+  if (is.null(x) || !length(mz)) return(rep(FALSE, length(mz)))
+  win <- x$tolerance + x$ppm * x$mz / 1e6
+  vapply(mz, function(m) is.finite(m) && any(abs(m - x$mz) <= win), logical(1))
+}
 
 #' The global filter as a default list — the single source of truth for its
 #' shape. Used by make_rv() (initial state) and as the base make_filter() fills.
@@ -35,6 +54,7 @@ empty_filter <- function() {
        mz_min = NA_real_, mz_max = NA_real_,
        ms_level = 1L, polarity = "any",
        int_min = NA_real_, int_max = NA_real_,
+       mz_exclude = numeric(0), mz_exclude_tol = 10, mz_exclude_unit = "ppm",
        spectrum_id_rules = list())
 }
 
@@ -58,7 +78,21 @@ make_filter <- function(inputs, unit) {
                 else as.integer(inputs$ms_level)
   f$polarity <- if (!is.null(inputs$polarity)) inputs$polarity else "any"
   f$spectrum_id_rules <- inputs$spectrum_id_rules %||% list()
+  # NULL = the input has not bound yet: keep the defaults.
+  if (!is.null(inputs$mz_exclude))
+    f$mz_exclude <- sort(unique(parse_mz_list(inputs$mz_exclude)))
+  if (!is.null(inputs$mz_exclude_tol)) f$mz_exclude_tol <- num(inputs$mz_exclude_tol)
+  if (!is.null(inputs$mz_exclude_unit)) f$mz_exclude_unit <- inputs$mz_exclude_unit
   f
+}
+
+#' Parse a pasted list of m/z values (comma, semicolon or whitespace separated);
+#' non-numbers are dropped. Shared by the EIC paste box and the m/z exclude list.
+#' @noRd
+parse_mz_list <- function(txt) {
+  if (is.null(txt) || !nzchar(txt)) return(numeric(0))
+  v <- suppressWarnings(as.numeric(strsplit(trimws(txt), "[,;[:space:]]+")[[1]]))
+  v[is.finite(v)]
 }
 
 #' Effective MS level for chromatogram extraction (TIC/BPC/EIC): the filter's
@@ -155,6 +189,9 @@ apply_filters <- function(x, f) {
   if (!is.null(v <- .flt_level(f))) x <- xcms::filterMsLevel(x, v)
   if (!is.null(v <- .flt_rt(f)))    x <- xcms::filterRt(x, rt = v)
   if (!is.null(v <- .flt_mz(f)))    x <- Spectra::filterMzRange(x, mz = v)
+  if (!is.null(v <- .flt_mzx(f)))
+    x <- MsExperiment::filterSpectra(x, Spectra::filterMzValues, mz = v$mz,
+                                     tolerance = v$tolerance, ppm = v$ppm, keep = FALSE)
   if (!is.null(v <- .flt_pol(f)))
     x <- MsExperiment::filterSpectra(x, Spectra::filterPolarity, polarity = v)
   if (!is.null(v <- .flt_int(f)))
@@ -169,7 +206,7 @@ apply_filters <- function(x, f) {
 #' Ordered in two stages. The SPECTRUM-level filters (ms level, rt, polarity,
 #' spectrum id) run first — they only subset spectra, so they make everything
 #' after them cheaper. Centroiding then runs on the raw profile trace, and only
-#' then do the PEAK-level filters (m/z range, intensity) apply, to the centroids.
+#' then do the PEAK-level filters (m/z range, m/z exclusion, intensity) apply, to the centroids.
 #' That order matters: an intensity floor applied to profile samples would clip
 #' the flanks off every peak before pickPeaks saw its shape. The peak-level
 #' filters commute with each other, so already-centroided files see no change.
@@ -198,6 +235,9 @@ apply_filters_spectra <- function(sp, f, cp = NULL) {
   }
 
   if (!is.null(v <- .flt_mz(f)))  sp <- Spectra::filterMzRange(sp, mz = v)
+  if (!is.null(v <- .flt_mzx(f)))
+    sp <- Spectra::filterMzValues(sp, mz = v$mz, tolerance = v$tolerance,
+                                  ppm = v$ppm, keep = FALSE)
   if (!is.null(v <- .flt_int(f))) sp <- Spectra::filterIntensity(sp, intensity = v)
   sp
 }

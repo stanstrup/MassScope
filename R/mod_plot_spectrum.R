@@ -45,7 +45,8 @@ mod_plot_spectrum_ui <- function(id) {
         # (single view); otherwise such a click falls back to the EIC list.
         radioButtons(ns("click_action"), "Click on a peak", inline = TRUE,
                      c("\u2192 EIC list" = "eic", "\u2192 search HMDB" = "hmdb",
-                       "\u2192 annotation anchor" = "anchor")),
+                       "\u2192 annotation anchor" = "anchor",
+                       "\u2192 exclude" = "exclude")),
         hmdb_click_script(),
 
         # --- peak picking (data processing; profile scans) -----------------
@@ -717,6 +718,12 @@ mod_plot_spectrum_server <- function(id, rv, included) {
                              tol = rv$settings$hmdb_tol %||% 5,
                              unit = rv$settings$hmdb_tol_unit %||% "ppm")
         session$sendCustomMessage("massscope-open-url", list(url = url))
+        return()
+      }
+      if (identical(input$click_action, "exclude")) {
+        rv$mz_exclude_add <- list(mz = mz, n = (rv$mz_exclude_add$n %||% 0L) + 1L)
+        showNotification(sprintf("Excluding m/z %.4f (see Filters).", mz),
+                         type = "message", duration = 2)
         return()
       }
       if (isTRUE(input$annotate) && identical(input$click_action, "anchor") &&

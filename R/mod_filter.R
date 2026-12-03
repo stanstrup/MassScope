@@ -10,6 +10,19 @@ mod_filter_ui <- function(id) {
     # contains-rows are ANDed (id must contain the term), exclude-rows require it
     # absent. Rows are added/removed with insertUI/removeUI so the others keep
     # their typed values.
+    # m/z exclusion ("EIC in reverse"): peaks within +/- tol of any listed m/z
+    # are removed everywhere. Static (outside the renderUI) so the list survives
+    # the panel re-rendering when the file set changes.
+    tags$hr(class = "my-2"),
+    tags$label(class = "control-label", "Exclude m/z"),
+    tags$small(class = "text-muted d-block mb-1",
+               "Peaks within ± tol of these m/z are removed from every view ",
+               "(TIC/BPC too). Click a spectrum peak with → exclude to add one."),
+    textAreaInput(ns("mz_exclude"), NULL, rows = 2, width = "100%",
+                  placeholder = "391.2843, 149.0233"),
+    div(class = "d-flex gap-2",
+        numericInput(ns("mz_exclude_tol"), "± tol", value = 10, min = 0, width = "50%"),
+        selectInput(ns("mz_exclude_unit"), "unit", c("ppm", "Da"), width = "50%")),
     tags$hr(class = "my-2"),
     tags$label(class = "control-label", "Spectrum ID"),
     tags$small(class = "text-muted d-block mb-1",
@@ -139,6 +152,8 @@ mod_filter_server <- function(id, rv, included) {
            mz_min = input$mz_min, mz_max = input$mz_max,
            int_min = input$int_min, int_max = input$int_max,
            ms_level = input$ms_level, polarity = input$polarity,
+           mz_exclude = input$mz_exclude, mz_exclude_tol = input$mz_exclude_tol,
+           mz_exclude_unit = input$mz_exclude_unit,
            spectrum_id_rules = rules)
     }) %>% debounce(600)
 
@@ -164,7 +179,18 @@ mod_filter_server <- function(id, rv, included) {
       if (!identical(rv$filter, f)) rv$filter <- f
     }, ignoreNULL = FALSE)
 
+    # Spectrum "-> exclude" clicks arrive via rv$mz_exclude_add; append to the
+    # box so the list stays the one place the exclusion is defined and edited.
+    observeEvent(rv$mz_exclude_add, {
+      mz <- rv$mz_exclude_add$mz
+      cur <- parse_mz_list(input$mz_exclude)
+      if (any(abs(cur - mz) < 1e-4)) return()
+      updateTextAreaInput(session, "mz_exclude",
+                          value = paste(sprintf("%.4f", c(cur, mz)), collapse = ", "))
+    })
+
     observeEvent(input$reset, {
+      updateTextAreaInput(session, "mz_exclude", value = "")
       for (k in c("rt_min","rt_max","mz_min","mz_max","int_min","int_max"))
         updateNumericInput(session, k, value = NA)
       for (rid in rule_ids())

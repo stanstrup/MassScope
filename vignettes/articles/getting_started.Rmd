@@ -85,7 +85,14 @@ You can constrain retention time, *m/z*, intensity, MS level and polarity. The
 **contains** (the id must include the term) or **exclude** (it must not). Multiple
 `contains` rules are ANDed, so you can keep e.g. `function=1` while excluding
 `function=2`. Matching is a literal substring (so `scan=1` also matches `scan=10`,
-`scan=199`, …). **Reset filters** clears everything. If a filter combination matches
+`scan=199`, …).
+
+**Exclude m/z** is the reverse of an EIC, applied globally: paste a list of *m/z*
+values (separated by commas, semicolons or spaces) and set one **± tol** (ppm or Da).
+Every peak inside one of those windows is removed from every view, so the TIC/BPC
+are recomputed without them. This is handy for hiding background ions, contaminants
+or a dominant internal standard. In the Spectrum tab, set **Click on a peak** to
+**→ exclude** to add a peak with one click. **Reset filters** clears everything. If a filter combination matches
 no spectra, the plots show "No spectra match the current filters." rather than an
 error.
 

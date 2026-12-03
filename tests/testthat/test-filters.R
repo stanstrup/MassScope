@@ -46,6 +46,10 @@ test_that("apply_filters and apply_filters_spectra select identical spectra", {
     "mz window"        = f(ms_level = NA_integer_, mz_min = 400, mz_max = 800),
     "intensity >=5000" = f(ms_level = NA_integer_, int_min = 5000),
     "polarity pos"     = f(ms_level = NA_integer_, polarity = "pos"),
+    "mz exclude Da"    = f(ms_level = NA_integer_, mz_exclude = c(445.12, 600),
+                           mz_exclude_tol = 0.5, mz_exclude_unit = "Da"),
+    "mz exclude ppm"   = f(ms_level = NA_integer_, mz_exclude = c(445.12, 600),
+                           mz_exclude_tol = 50),
     "spectrumId"       = with_rules(f(ms_level = NA_integer_),
                                     list(mode = "contains", text = tok)))
 
@@ -82,6 +86,23 @@ test_that("filters reach the extraction path", {
   fl$spectrum_id_rules <- list(list(mode = "exclude", text = tok))
   sp3 <- apply_filters_spectra(raw, fl)
   expect_equal(length(sp3), length(raw) - 1)
+})
+
+test_that("the m/z exclusion removes exactly the peaks inside its windows", {
+  p <- msdata_mzml()
+  base <- modifyList(empty_filter(), list(ms_level = NA_integer_))
+  all <- extract_peaks(p, base)
+  ex <- c(445.12, 600)
+  flt <- modifyList(base, list(mz_exclude = ex, mz_exclude_tol = 0.5,
+                               mz_exclude_unit = "Da"))
+  kept <- extract_peaks(p, flt)
+  inside <- vapply(all$mz, function(m) any(abs(m - ex) <= 0.5), logical(1))
+  expect_gt(sum(inside), 0)                       # the test data has such peaks
+  expect_equal(nrow(kept), nrow(all) - sum(inside))
+  expect_false(any(vapply(kept$mz, function(m) any(abs(m - ex) <= 0.5), logical(1))))
+  # tol 0 / no values = no filter
+  expect_null(.flt_mzx(modifyList(flt, list(mz_exclude_tol = 0))))
+  expect_null(.flt_mzx(base))
 })
 
 # --- profile mode ------------------------------------------------------------

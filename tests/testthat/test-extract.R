@@ -98,12 +98,17 @@ test_that("extract_precursors: precursor semantics, own precursor m/z range", {
   expect_true(nrow(d) > 0 && nrow(d) < nrow(all))
   expect_true(all(d$rt >= rr[1] & d$rt <= rr[2]))
 
-  # The global (peak) m/z filter does not touch the precursor map ...
+  # The global (peak) m/z filter does not touch the precursor map.
   f <- empty_filter()
   mr <- stats::quantile(all$precursorMZ, c(0.25, 0.75), names = FALSE)
   f$mz_min <- mr[1]; f$mz_max <- mr[2]
   expect_identical(nrow(extract_precursors(p, f)), nrow(all))
-  # ... its own precursor m/z range does (open ends allowed).
+  # The m/z exclusion list hides MSn events whose PRECURSOR is excluded.
+  f <- empty_filter()
+  f$mz_exclude <- all$precursorMZ[1]; f$mz_exclude_tol <- 0.01; f$mz_exclude_unit <- "Da"
+  d <- extract_precursors(p, f)
+  expect_identical(nrow(d), sum(abs(all$precursorMZ - all$precursorMZ[1]) > 0.01))
+  # Its own precursor m/z range does filter it (open ends allowed).
   d <- extract_precursors(p, pmz_range = mr)
   expect_true(nrow(d) > 0 && nrow(d) < nrow(all))
   expect_true(all(d$precursorMZ >= mr[1] & d$precursorMZ <= mr[2]))

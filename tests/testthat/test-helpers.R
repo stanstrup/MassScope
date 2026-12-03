@@ -38,7 +38,8 @@ test_that("empty_filter / make_filter / chrom_ms_level behave", {
   ef <- empty_filter()
   expect_identical(names(ef),
     c("rt_min","rt_max","mz_min","mz_max","ms_level","polarity","int_min",
-      "int_max","spectrum_id_rules"))
+      "int_max","mz_exclude","mz_exclude_tol","mz_exclude_unit",
+      "spectrum_id_rules"))
   expect_equal(ef$ms_level, 1L)
   expect_identical(ef$spectrum_id_rules, list())
   expect_true(is.na(ef$rt_min) && is.na(ef$mz_max))
@@ -231,4 +232,29 @@ test_that("the default daemon count survives an unknown core count", {
   expect_identical(.default_daemons(), 1L)
   local_mocked_bindings(detectCores = function(...) 8L)
   expect_identical(.default_daemons(), 7L)
+})
+
+test_that("parse_mz_list splits on commas, semicolons and whitespace", {
+  expect_equal(parse_mz_list("195.0877, 300.2
+335.1;  12 x"), c(195.0877, 300.2, 335.1, 12))
+  expect_equal(parse_mz_list(""), numeric(0))
+  expect_equal(parse_mz_list(NULL), numeric(0))
+})
+
+test_that("make_filter reads the m/z exclusion and keeps defaults when unbound", {
+  f <- make_filter(list(mz_exclude = "600, 445.12, 600", mz_exclude_tol = 5,
+                        mz_exclude_unit = "Da"), "min")
+  expect_equal(f$mz_exclude, c(445.12, 600))
+  expect_equal(.flt_mzx(f), list(mz = c(445.12, 600), tolerance = 5, ppm = 0))
+  # a blank box / unbound inputs equal the default filter (no spurious re-extract)
+  expect_identical(make_filter(list(mz_exclude = "", mz_exclude_tol = 10,
+                                    mz_exclude_unit = "ppm"), "min"), empty_filter())
+  expect_identical(make_filter(list(), "min"), empty_filter())
+})
+
+test_that("mz_excluded applies ppm and Da half-windows", {
+  x <- list(mz = c(100, 500), tolerance = 0, ppm = 10)      # 500 +/- 0.005
+  expect_equal(mz_excluded(c(500.004, 500.006, 100.0009, NA), x),
+               c(TRUE, FALSE, TRUE, FALSE))
+  expect_equal(mz_excluded(1:3, NULL), rep(FALSE, 3))
 })
